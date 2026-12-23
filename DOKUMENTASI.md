@@ -517,6 +517,10 @@ Tandai `[x]` bila selesai. **Hasil verifikasi hari ini:** ketiga alur pembayaran
 - **Data & operasional.** Seluruh data pengguna uji dihapus atas permintaan pemilik (cadangan JSON di server, di luar repo); akun admin baru; `.env` dibersihkan; **checklist peluncuran** (bagian 14); bukti uji tiga alur pembayaran uji-ujung-ke-ujung (`AlurPembayaranLengkapTest`); jumlah tes naik dari 23 menjadi **167**.
 
 ### 15.2 Log kronologis (dari git, waktu WIB)
+### 4.4e Relay webhook SumoPod untuk Papixa (23 Des 2026)
+
+Akun SumoPod dipakai bersama 3 aplikasi (Rumus Langit, Assessly, Papixa) dengan satu Webhook URL. `SumopodWebhookController` mengintip `order_id` (root atau `data.order_id`); bila berawalan `PAPIXA-`, request di-POST apa adanya (body mentah byte-for-byte + header `svix-id/timestamp/signature`) ke `https://papixa.web.id/api/v1/webhooks/sumopod`, **sebelum** verifikasi signature (secret Papixa berbeda; Papixa memverifikasi sendiri). Hasil hanya dilog; selalu balas 200. Logic Rumus Langit dan Assessly tidak berubah.
+
 <!-- LOG-GIT:MULAI -->
 | Commit | Waktu (WIB) | Perubahan |
 |---|---|---|

@@ -264,6 +264,22 @@ class SumopodPaymentTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_webhook_order_papixa_direlay_byte_sama_dan_selalu_200(): void
+    {
+        Http::fake(['papixa.web.id/*' => Http::response('err', 500)]);
+
+        $payload = ['event_type' => 'payment.completed', 'data' => ['order_id' => 'PAPIXA-X1', 'amount' => 5000]];
+        // secret berbeda: signature tidak valid di sini, tetap direlay
+        $this->kirimWebhook($payload, 'whsec_' . base64_encode('secret-papixa'))
+            ->assertOk()->assertJson(['note' => 'diteruskan ke papixa']);
+
+        Http::assertSent(fn ($r) => $r->url() === 'https://papixa.web.id/api/v1/webhooks/sumopod'
+            && $r->body() === json_encode($payload)
+            && $r->hasHeader('svix-signature')
+            && $r->hasHeader('svix-id')
+            && $r->hasHeader('svix-timestamp'));
+    }
+
     public function test_webhook_order_rumus_langit_tidak_diteruskan(): void
     {
         Http::fake();

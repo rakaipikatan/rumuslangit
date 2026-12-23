@@ -18,9 +18,17 @@ class SumopodWebhookController extends Controller
     /** Project SumoPod ini dipakai bersama Assessly; order berawalan AST- diteruskan ke sana. */
     private const ASSESSLY_WEBHOOK_URL = 'https://assessly.biz.id/webhook/sumopod';
 
+    /** Papixa memverifikasi signature sendiri (secret berbeda); order PAPIXA- hanya direlay. */
+    private const PAPIXA_WEBHOOK_URL = 'https://papixa.web.id/api/v1/webhooks/sumopod';
+
     public function handle(Request $request, SumopodPayService $sumopod, OrderSettlementService $settlement)
     {
         $raw = $request->getContent(); // body mentah — jangan diformat ulang sebelum verifikasi
+
+        // Relay murni untuk Papixa: sebelum verifikasi karena secret-nya milik Papixa, bukan project ini.
+        if ($this->intipOrderId($raw) !== null && str_starts_with($this->intipOrderId($raw), 'PAPIXA-')) {
+            return $this->teruskanKePapixa($request, $raw);
+        }
 
         if (! $sumopod->verifikasiWebhook(
             $raw,
@@ -111,5 +119,41 @@ class SumopodWebhookController extends Controller
         }
 
         return response('Forward failed', 502);
+    }
+
+    /** Intip order_id (root atau data.order_id) tanpa mengubah body mentah. */
+    private function intipOrderId(string $raw): ?string
+    {
+        $j = json_decode($raw, true);
+        if (! is_array($j)) return null;
+        $id = $j['order_id'] ?? ($j['data']['order_id'] ?? null);
+
+        return is_string($id) ? $id : null;
+    }
+
+    /**
+     * Teruskan ke Papixa: body mentah byte-for-byte + header svix-* apa adanya.
+     * Hasil hanya dicatat; selalu balas 200 ke SumoPod (Papixa idempoten).
+     */
+    private function teruskanKePapixa(Request $request, string $raw)
+    {
+        try {
+            $res = Http::timeout(8)
+                ->withBody($raw, $request->header('Content-Type') ?: 'application/json')
+                ->withHeaders([
+                    'svix-id'        => (string) $request->header('svix-id'),
+                    'svix-timestamp' => (string) $request->header('svix-timestamp'),
+                    'svix-signature' => (string) $request->header('svix-signature'),
+                ])
+                ->post(self::PAPIXA_WEBHOOK_URL);
+
+            if (! $res->successful()) {
+                Log::warning('Relay webhook ke Papixa: respons non-2xx', ['status' => $res->status()]);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Relay webhook ke Papixa error', ['error' => $e->getMessage()]);
+        }
+
+        return response()->json(['ok' => true, 'note' => 'diteruskan ke papixa']);
     }
 }
