@@ -592,4 +592,5 @@ Akun SumoPod dipakai bersama 3 aplikasi (Rumus Langit, Assessly, Papixa) dengan 
 | `42d889d` | 15/11 21:41 | Harga satuan kembali Rp19.000, diatur lewat config; perbarui teks dan tes |
 | `836fbd9` | 15/11 22:06 | Harga langganan: bulanan Rp39.000, tahunan Rp329.000; sesuaikan teks, FAQ, dan tes |
 | `b63e08d` | 15/11 22:08 | Panduan edge-tts untuk dipakai di laptop |
+| `9ac142c` | 23/12 | Relay webhook SumoPod untuk order PAPIXA- ke papixa.web.id |
 <!-- LOG-GIT:AKHIR -->
